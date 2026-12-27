@@ -1,7 +1,7 @@
 import { AF_CORNER, AF_PATH } from './afMark';
 import { INK, PAPER, RAMP, SCRAMBLE, SIGNAL, clamp, drawChars, makeField, noise } from './asciiField';
 
-const OPEN = .07, THROUGH = .74; // scroll stages: the logo opens onto the photo, then we fly through it
+const START = .015, OPEN = .07, THROUGH = .74; // scroll stages: the logo opens onto the photo, then we fly through it
 
 const loadImage = (src) => new Promise((ok, no) => {
     const img = new Image();
@@ -193,7 +193,7 @@ export function startHero({ track, hero, canvas, photo, nameEl, end, photosFor, 
             return;
         }
         mode = 'field';
-        const active = drawField(now, dt, scrollP > .004);
+        const active = drawField(now, dt, scrollP > START);
         if (scrollP > 0) punch(f.mark.u, f.mark.x, f.mark.y, scrollP / OPEN);
         if (active) shown = true;
         else if (shown && scrollP === 0) { shown = false; index++; setPhoto(); } // all faded: line up the next photo
@@ -201,7 +201,7 @@ export function startHero({ track, hero, canvas, photo, nameEl, end, photosFor, 
 
     let px = null, py = null, pt = 0;
     function move(e) {
-        if (!f || scrollP > .004) return;
+        if (!f || scrollP > START) return;
         const b = hero.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top, now = performance.now();
         lastInput = now;
         if (px === null) develop(mx, my, 105, .3, now);
@@ -218,7 +218,7 @@ export function startHero({ track, hero, canvas, photo, nameEl, end, photosFor, 
     hero.addEventListener('touchmove', e => move(e.touches[0]), { passive: true, signal });
     hero.addEventListener('touchend', () => { px = py = null; }, { passive: true, signal });
     hero.addEventListener('click', e => {
-        if (!tone || scrollP > .004 || e.target.closest('a')) return;
+        if (!tone || scrollP > START || e.target.closest('a')) return;
         const b = hero.getBoundingClientRect(), cx = e.clientX - b.left, cy = e.clientY - b.top, now = performance.now();
         lastInput = now; wave = { x: cx * f.dpr, y: cy * f.dpr, t: now };
         push(cx, cy, Math.hypot(b.width, b.height), 0, 0, Math.max(1100, b.width * 1.5), now);
