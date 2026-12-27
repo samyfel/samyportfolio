@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+import { Maximize2 } from 'lucide-react';
 import { PHOTOS } from '../../data/photos';
 import MorphGallery from './MorphGallery';
+import PhotoLightbox from './PhotoLightbox';
 
 const images = import.meta.glob('../../assets/photography/*.jpg', { eager: true });
 
@@ -10,9 +12,18 @@ const frameLabel = (file) => {
     return m ? `R${m[1]} · ${m[2]}` : null;
 };
 
-const PhotoCard = ({ photo }) => {
+const photoSrc = (photo) => images[`../../assets/photography/${photo.file}`]?.default;
+
+const photoAlt = (photo) => (frameLabel(photo.file) ? `Frame ${frameLabel(photo.file)}` : 'Photograph');
+
+const expandClass =
+    'absolute z-10 flex items-center justify-center rounded-sm bg-ink/50 text-paper backdrop-blur-sm ' +
+    'transition-colors hover:bg-ink/80 focus-visible:outline focus-visible:outline-2 ' +
+    'focus-visible:outline-offset-2 focus-visible:outline-signal';
+
+const PhotoCard = ({ photo, onExpand }) => {
     const [flipped, setFlipped] = useState(false);
-    const src = images[`../../assets/photography/${photo.file}`]?.default;
+    const src = photoSrc(photo);
     const label = frameLabel(photo.file);
 
     return (
@@ -68,22 +79,43 @@ const PhotoCard = ({ photo }) => {
                         </div>
                     </div>
                 </motion.div>
+
+                {!flipped && (
+                    <button
+                        type="button"
+                        className={`${expandClass} right-2 top-2 h-9 w-9`}
+                        onClick={onExpand}
+                        aria-label={`Expand photo${label ? `, frame ${label}` : ''}`}
+                    >
+                        <Maximize2 size={15} aria-hidden="true" />
+                    </button>
+                )}
             </motion.div>
         </div>
     );
 };
 
 const Photography = () => {
+    const [expanded, setExpanded] = useState(null); // index into lightboxItems, or null
+    const [morphIndex, setMorphIndex] = useState(0);
+    const collapse = useCallback(() => setExpanded(null), []);
+
     const morphPhotos = useMemo(() => [...PHOTOS.slice(0, 3), ...PHOTOS.slice(-2)], []);
     const gridPhotos = useMemo(() => PHOTOS.slice(3, -2), []);
 
     const morphItems = useMemo(
         () =>
-            morphPhotos.map((photo) => ({
-                src: images[`../../assets/photography/${photo.file}`]?.default,
-                alt: frameLabel(photo.file) ? `Frame ${frameLabel(photo.file)}` : 'Photograph',
-            })),
+            morphPhotos.map((photo) => ({ src: photoSrc(photo), alt: photoAlt(photo) })),
         [morphPhotos],
+    );
+
+    // Same order as the page: the top gallery, then the grid.
+    const lightboxItems = useMemo(
+        () => [
+            ...morphItems,
+            ...gridPhotos.map((photo) => ({ src: photoSrc(photo), alt: photoAlt(photo) })),
+        ],
+        [morphItems, gridPhotos],
     );
 
     return (
@@ -96,19 +128,33 @@ const Photography = () => {
             </div>
 
             <div className="relative w-screen left-1/2 -translate-x-1/2">
-                <MorphGallery items={morphItems} height="70vh" autoplay={6000} />
+                <MorphGallery items={morphItems} height="70vh" autoplay={6000} onIndexChange={setMorphIndex} />
+                <button
+                    type="button"
+                    className={`${expandClass} right-4 top-4 h-11 w-11 sm:right-8`}
+                    onClick={() => setExpanded(morphIndex)}
+                    aria-label="Expand current photo"
+                >
+                    <Maximize2 size={18} aria-hidden="true" />
+                </button>
             </div>
 
             <div className="max-w-5xl mx-auto px-6 sm:px-10 mt-16">
                 <p className="font-mono text-xs text-ink-muted/60 mb-8">
-                    # {gridPhotos.length} more frames from the roll — click one to flip it
+                    # {gridPhotos.length} more frames from the roll — click one to flip it, or use the corner button to expand it
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {gridPhotos.map((photo) => (
-                        <PhotoCard key={photo.file} photo={photo} />
+                    {gridPhotos.map((photo, i) => (
+                        <PhotoCard
+                            key={photo.file}
+                            photo={photo}
+                            onExpand={() => setExpanded(morphPhotos.length + i)}
+                        />
                     ))}
                 </div>
             </div>
+
+            <PhotoLightbox items={lightboxItems} index={expanded} onChange={setExpanded} onClose={collapse} />
         </section>
     );
 };
