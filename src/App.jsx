@@ -27,7 +27,7 @@ function App() {
                                 description="Samy Fallah — BCG Associate, builder of Blai (AI crypto research & trading), and film photographer. Portfolio, career timeline, and photography."
                                 path="/"
                             />
-                            <Hero onOpenResume={openResume} />
+                            <Hero />
                             <TimelineStory />
                             <Contact />
                         </>

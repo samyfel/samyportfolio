@@ -1,18 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Maximize2 } from 'lucide-react';
-import { PHOTOS } from '../../data/photos';
+import { useSearchParams } from 'react-router-dom';
+import { GALLERY_PHOTOS, GRID_PHOTOS, PAGE_ORDER, photoSrc } from '../../lib/photoSources';
 import MorphGallery from './MorphGallery';
 import PhotoLightbox from './PhotoLightbox';
-
-const images = import.meta.glob('../../assets/photography/*.jpg', { eager: true });
 
 const frameLabel = (file) => {
     const m = file.match(/R(\d+)-([A-Za-z]?\d+)/);
     return m ? `R${m[1]} · ${m[2]}` : null;
 };
-
-const photoSrc = (photo) => images[`../../assets/photography/${photo.file}`]?.default;
 
 const photoAlt = (photo) => (frameLabel(photo.file) ? `Frame ${frameLabel(photo.file)}` : 'Photograph');
 
@@ -96,26 +93,27 @@ const PhotoCard = ({ photo, onExpand }) => {
 };
 
 const Photography = () => {
-    const [expanded, setExpanded] = useState(null); // index into lightboxItems, or null
+    const [params, setParams] = useSearchParams();
+    // Index into lightboxItems, or null. ?photo=14 opens the 14th straight away.
+    const [expanded, setExpanded] = useState(() => {
+        const n = Number(params.get('photo'));
+        return Number.isInteger(n) && n >= 1 && n <= PAGE_ORDER.length ? n - 1 : null;
+    });
     const [morphIndex, setMorphIndex] = useState(0);
-    const collapse = useCallback(() => setExpanded(null), []);
-
-    const morphPhotos = useMemo(() => [...PHOTOS.slice(0, 3), ...PHOTOS.slice(-2)], []);
-    const gridPhotos = useMemo(() => PHOTOS.slice(3, -2), []);
+    const collapse = useCallback(() => {
+        setExpanded(null);
+        setParams({}, { replace: true, preventScrollReset: true });
+    }, [setParams]);
 
     const morphItems = useMemo(
-        () =>
-            morphPhotos.map((photo) => ({ src: photoSrc(photo), alt: photoAlt(photo) })),
-        [morphPhotos],
+        () => GALLERY_PHOTOS.map((photo) => ({ src: photoSrc(photo), alt: photoAlt(photo) })),
+        [],
     );
 
     // Same order as the page: the top gallery, then the grid.
     const lightboxItems = useMemo(
-        () => [
-            ...morphItems,
-            ...gridPhotos.map((photo) => ({ src: photoSrc(photo), alt: photoAlt(photo) })),
-        ],
-        [morphItems, gridPhotos],
+        () => PAGE_ORDER.map((photo) => ({ src: photoSrc(photo), alt: photoAlt(photo) })),
+        [],
     );
 
     return (
@@ -141,14 +139,14 @@ const Photography = () => {
 
             <div className="max-w-5xl mx-auto px-6 sm:px-10 mt-16">
                 <p className="font-mono text-xs text-ink-muted/60 mb-8">
-                    # {gridPhotos.length} more frames from the roll — click one to flip it, or use the corner button to expand it
+                    # {GRID_PHOTOS.length} more frames from the roll — click one to flip it, or use the corner button to expand it
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {gridPhotos.map((photo, i) => (
+                    {GRID_PHOTOS.map((photo, i) => (
                         <PhotoCard
                             key={photo.file}
                             photo={photo}
-                            onExpand={() => setExpanded(morphPhotos.length + i)}
+                            onExpand={() => setExpanded(GALLERY_PHOTOS.length + i)}
                         />
                     ))}
                 </div>

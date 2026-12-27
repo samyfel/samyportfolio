@@ -74,7 +74,7 @@ const TimelineStory = () => {
         <section className="bg-paper px-6 sm:px-10 pt-12 pb-24">
             <div className="max-w-3xl mx-auto mb-16">
                 <h2 className="font-serif text-3xl sm:text-4xl text-ink mb-2">The long version</h2>
-                <p className="font-mono text-xs text-ink-muted/60"># same timeline, scroll to read it</p>
+                <p className="font-mono text-xs text-ink-muted/60"># scroll to read it</p>
             </div>
 
             <div ref={containerRef} className="max-w-3xl mx-auto flex gap-8">
