@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { AF_PATH, AF_VIEWBOX, A_PATH, F_PATH } from '../../lib/afMark';
+import LifePaths from './LifePaths';
 
 const WORDS = [
     { word: 'Amor', letter: 'A', path: A_PATH },
@@ -61,14 +62,16 @@ const AmorFati = () => {
                             </button>
                         ))}
                     </h2>
-                    <p className="mt-6 max-w-[26em] font-serif text-xl leading-snug text-ink sm:text-2xl">
-                        Latin for &ldquo;love of fate.&rdquo; Everything happens for a reason.
-                    </p>
-                    <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-ink-muted">
-                        That&apos;s the AF in the logo. The two letters share a leg and a bar, so neither stands
-                        without the other. And however you scatter the page, it falls back into place.
-                    </p>
+                    <p className="mt-3 font-mono text-sm text-ink-muted">Latin for &ldquo;love of fate&rdquo;</p>
+                    <div className="mt-8 max-w-[24em] space-y-4 font-serif text-xl leading-snug text-ink sm:text-2xl">
+                        <p>Everything happens the way it&apos;s supposed to happen.</p>
+                        <p>There is something to be learned from every experience.</p>
+                        <p>You can make every choice be the right choice.</p>
+                    </div>
                 </div>
+            </div>
+            <div className="mt-12 sm:mt-24">
+                <LifePaths />
             </div>
         </section>
     );
