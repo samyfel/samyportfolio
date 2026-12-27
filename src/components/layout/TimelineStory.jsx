@@ -7,6 +7,8 @@ const PICTURES = [...TIMELINE.map((entry) => entry.picture), 'logo'];
 /** The career as one path down the page, with a small picture beside each entry. */
 const TimelineStory = () => {
     const roadRef = useRef(null);
+    const screenRef = useRef(null);
+    const stripsRef = useRef(null);
     const linesRef = useRef(null);
     const charsRef = useRef(null);
     const itemsRef = useRef([]);
@@ -16,6 +18,8 @@ const TimelineStory = () => {
         () =>
             startCareer({
                 road: roadRef.current,
+                screen: screenRef.current,
+                strips: stripsRef.current,
                 lines: linesRef.current,
                 chars: charsRef.current,
                 items: itemsRef.current,
@@ -54,9 +58,11 @@ const TimelineStory = () => {
             </div>
 
             <div ref={roadRef} className="relative">
-                <div className="career-screen" aria-hidden="true">
-                    <canvas ref={linesRef} className="absolute inset-0 h-full w-full" />
-                    <canvas ref={charsRef} className="absolute inset-0 h-full w-full" />
+                <div ref={screenRef} className="career-screen" aria-hidden="true" />
+                <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+                    <div ref={stripsRef} />
+                    <canvas ref={linesRef} className="absolute left-0 top-0 w-full" />
+                    <canvas ref={charsRef} className="absolute left-0 top-0 w-full" />
                 </div>
                 <ol className="career-list">
                     {TIMELINE.map((entry, i) => (
@@ -73,7 +79,7 @@ const TimelineStory = () => {
                                         rel="noreferrer"
                                         className="mt-1 inline-block py-3 font-mono text-[13px] text-signal hover:underline"
                                     >
-                                        visit {entry.href.replace('https://', '')} ↗
+                                        {entry.link} ↗
                                     </a>
                                 )}
                             </div>

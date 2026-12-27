@@ -22,6 +22,11 @@ body {
     body { animation: none; }
 }
 
+/* The pages cover the grain almost completely, and drifting it repaints a phone's screen on every frame */
+@media (max-width: 767px) {
+    body { animation: none; background-image: none; opacity: 1; }
+}
+
 /* Phone browsers slide their bars in and out. The landing page fills the screen with
    the bars hidden, while its text stays inside what is visible with the bars showing. */
 .hero-full { height: 100vh; height: 100lvh; }
@@ -30,26 +35,27 @@ body {
 /* A sideways swipe on the page shouldn't leave it */
 html { overscroll-behavior-x: none; }
 
-/* The timeline: a screen of canvas that stays put while the entries scroll over it */
+/* The timeline: .career-screen is never seen, it measures how much of the page shows under the menu */
 .career-screen {
     --screen: calc(100vh - 48px);
-    position: sticky; top: 48px;
-    height: var(--screen); margin-bottom: calc(-1 * var(--screen));
+    position: absolute; top: 0; width: 100%;
+    height: var(--screen); visibility: hidden;
 }
 @supports (height: 100lvh) { .career-screen { --screen: calc(100lvh - 48px); } }
 .career-list { position: relative; padding-top: 270px; pointer-events: none; }
-.career-item { height: 96vh; min-height: 600px; scroll-margin-top: 34vh; }
+.career-item { height: 96vh; min-height: 600px; scroll-margin-top: 46vh; }
 .career-item:last-child { height: 76vh; min-height: 460px; }
 .career-item > div {
-    margin: 0 16px 0 33vw;
+    margin: 0 16px 0 30vw;
     background: #F7F7F4; box-shadow: 0 0 14px 10px #F7F7F4;
     pointer-events: auto;
 }
 .career-item > div > * { opacity: .38; transition: opacity .6s; }
 .career-item.is-reached > div > * { opacity: 1; }
+@media (max-width: 767px) { .career-item:nth-child(even) > div { margin: 0 30vw 0 16px; } }
 @media (min-width: 768px) {
     .career-list { padding-top: 34vh; }
-    .career-item { height: 92vh; min-height: 560px; }
+    .career-item { height: 92vh; min-height: 560px; scroll-margin-top: 34vh; }
     .career-item:last-child { height: 74vh; }
     .career-item > div {
         width: min(440px, 38vw); margin: 0 0 0 calc(50% + 6vw);
