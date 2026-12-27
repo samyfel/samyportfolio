@@ -10,8 +10,8 @@ export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 function placeMark(host, box, dpr) {
     const w = box.width, h = host.querySelector('[data-visible]').clientHeight, nav = 48;
     const fit = (tall, wide) => Math.min(tall / AF_SIZE[1], wide / AF_SIZE[0]) * dpr;
-    if (w < 600) { // phone: between the menu and the button
-        const floor = host.querySelector('[data-floor]').getBoundingClientRect().top - box.top;
+    if (w < 600) { // phone: between the menu and the name
+        const floor = host.querySelector('[data-clear]').getBoundingClientRect().top - box.top;
         return { u: fit((floor - nav) * .74, w * .84), cx: w / 2 * dpr, cy: (nav + floor) / 2 * dpr };
     }
     if (h < 500) return { u: fit(h * .6, w * .4), cx: w * .7 * dpr, cy: (nav + h) / 2 * dpr }; // phone on its side: beside the name

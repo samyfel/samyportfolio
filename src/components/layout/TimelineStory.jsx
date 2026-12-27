@@ -42,7 +42,7 @@ const TimelineStory = () => {
     return (
         <section className="bg-paper pt-12">
             <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-4 px-4 sm:px-10">
-                <h2 className="font-serif text-4xl text-ink sm:text-5xl">The long version</h2>
+                <h2 className="font-serif text-4xl text-ink sm:text-5xl">The short version</h2>
                 <div className="flex flex-wrap gap-x-5 font-mono text-sm text-ink">
                     {TIMELINE.map((entry, i) => (
                         <button
@@ -92,6 +92,18 @@ const TimelineStory = () => {
                         </div>
                     </li>
                 </ol>
+            </div>
+
+            <div className="px-4 pb-8 pt-16 text-center sm:px-10">
+                <h2 className="font-serif text-4xl text-ink sm:text-5xl">The long version</h2>
+                <a
+                    href="/resume.pdf"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-7 inline-flex min-h-12 items-center bg-ink px-7 font-mono text-[15px] text-paper transition-colors hover:bg-signal"
+                >
+                    open my resume ↗
+                </a>
             </div>
         </section>
     );

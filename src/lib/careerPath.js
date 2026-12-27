@@ -145,6 +145,7 @@ export function startCareer({ road, screen, strips, lines, chars, items, picture
         cover.style.transform = at(0, bloom === 1 ? long : head - 50 + ease(bloom) * H);
         opening.style.transform = at(0, shown - long); above.style.transform = at(0, long - shown);
         tip.style.transform = at(xAt(head), head);
+        tip.style.opacity = head > 66 ? 1 : 0; // not before it is past the logo
     }
 
     function drawBranches() {
