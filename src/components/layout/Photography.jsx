@@ -37,7 +37,7 @@ const PhotoCard = ({ photo }) => {
                         className="absolute inset-0 rounded-sm overflow-hidden border border-ink/10 shadow-sm"
                         style={{ backfaceVisibility: 'hidden' }}
                     >
-                        <img src={src} alt="" className="w-full h-full object-cover" draggable={false} />
+                        <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" draggable={false} />
                         {label && (
                             <span className="absolute bottom-1.5 right-2 font-mono text-[10px] text-paper bg-ink/50 px-1.5 py-0.5 rounded-sm backdrop-blur-sm">
                                 {label}
