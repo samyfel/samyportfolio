@@ -34,7 +34,8 @@ export const TIMELINE = [
         picture: 'chart',
         title: 'Co-Founder & CTO',
         period: 'Jan 2025 – Jan 2026',
-        href: 'https://blaiapp.io',
+        href: 'https://x.com/blaiapp',
+        link: 'blai on X',
         blurb: 'Raised $150K pre-seed, shipped a live AI crypto research & trading app, hit a $10M token market-cap ATH.',
     },
     {

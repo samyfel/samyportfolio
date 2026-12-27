@@ -73,7 +73,7 @@ const TimelineStory = () => {
                                         rel="noreferrer"
                                         className="mt-1 inline-block py-3 font-mono text-[13px] text-signal hover:underline"
                                     >
-                                        visit {entry.href.replace('https://', '')} ↗
+                                        {entry.link} ↗
                                     </a>
                                 )}
                             </div>

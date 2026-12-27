@@ -4,8 +4,8 @@ import { LETTERS, readPicture } from './rolePictures';
 
 const ease = (t) => { const x = clamp(t); return x * x * x * (x * (x * 6 - 15) + 10); };
 const NAV = 48;
-const STEPS = 34; // pieces in each branch
 const FADES = 7; // a branch gets fainter this many times on its way
+const STEPS = FADES * 4; // pieces in each branch
 const BLOOM_MS = 2600; // how long the last branches take to open
 
 // The roads not taken. They come in families of eight that leave together, then part.
@@ -43,7 +43,7 @@ export function startCareer({ road, lines, chars, items, pictures, onReach }) {
     const listeners = new AbortController(), { signal } = listeners;
     const LAST = items.length - 1;
 
-    let W = 0, H = 0, dpr = 1, phone = false, branches = [], xs = [], ys = [];
+    let W = 0, H = 0, dpr = 1, phone = false, branches = [], xs = [], ys = [], turns = [];
     let head = 0, aim = 0, bloom = 0, reached = -1, mouse = null, seen = false, raf = 0, last = 0, stale = true;
     let size = 0, cell = 0, slots = [], shapes = [], parts = [], ink, amber, stop = 0, way = 0, drawn = '';
 
@@ -54,8 +54,9 @@ export function startCareer({ road, lines, chars, items, pictures, onReach }) {
         if (y < ys[0]) return W / 2 + (xs[0] - W / 2) * ease(y / ys[0]);
         let i = 0;
         while (i < LAST - 1 && y >= ys[i + 1]) i++;
+        if (phone) return xs[i] + (xs[i + 1] - xs[i]) * ease((y - turns[i][0]) / (turns[i][1] - turns[i][0]));
         const t = clamp((y - ys[i]) / (ys[i + 1] - ys[i])), sway = Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI);
-        return xs[i] + (xs[i + 1] - xs[i]) * ease(t) + sway * W * (phone ? .023 : .045) * (i % 2 ? 1 : -1);
+        return xs[i] + (xs[i + 1] - xs[i]) * ease(t) + sway * W * .045 * (i % 2 ? 1 : -1);
     }
     function branchAt(b, d, y0, x0) {
         const y = y0 + d * b.long * H, m = ease(d * 1.25);
@@ -70,28 +71,37 @@ export function startCareer({ road, lines, chars, items, pictures, onReach }) {
         ctx.lineJoin = 'round';
 
         // Branches, grouped by how faded they are so that each group is one stroke.
-        const fades = Array.from({ length: FADES }, () => new Path2D());
+        const fades = Array.from({ length: FADES }, () => new Path2D()), step = STEPS / FADES;
         let nearest = 18, picked = null;
         for (const b of branches) {
-            const y0 = yAt(b.at), long = b.long * H;
-            if (y0 > head || y0 > off + H || y0 + long < off) continue;
-            const grown = b.fan ? ease((bloom - b.late) / .65) : clamp((head - y0) * 1.7 / long);
+            if (b.y0 > head || b.y0 > off + H || b.y0 + b.long * H < off) continue;
+            const grown = b.fan ? ease((bloom - b.late) / .65) : clamp((head - b.y0) * 1.7 / (b.long * H));
             if (!grown) continue;
-            const x0 = xAt(y0), points = [branchAt(b, 0, y0, x0)];
-            let gap = 99;
-            for (let j = 1; j < grown * STEPS + 1; j++) {
-                const p = branchAt(b, Math.min(j / STEPS, grown), y0, x0), fade = fades[Math.min(FADES - 1, Math.floor(j / STEPS * FADES))];
-                fade.moveTo(...points[j - 1]); fade.lineTo(...p); points.push(p);
-                if (mouse && j > 6 && j < STEPS - 4) gap = Math.min(gap, Math.hypot(p[0] - mouse[0], (p[1] - off - mouse[1]) * .6));
+            const { points } = b;
+            for (let i = 0; i < FADES && i * step < grown * STEPS; i++) {
+                const from = i * step, to = Math.min((i + 1) * step, grown * STEPS), done = to === (i + 1) * step;
+                if (points[from * 2 + 1] > off + H) break;
+                if (points[Math.ceil(to) * 2 + 1] < off) continue;
+                if (done && b.pieces[i]) { fades[i].addPath(b.pieces[i]); continue; }
+                const piece = done ? (b.pieces[i] = new Path2D()) : fades[i];
+                piece.moveTo(points[from * 2], points[from * 2 + 1]);
+                for (let j = from + 1; j <= to; j++) piece.lineTo(points[j * 2], points[j * 2 + 1]);
+                if (done) { fades[i].addPath(piece); continue; }
+                const j = Math.floor(to), t = to - j; // the growing tip
+                piece.lineTo(points[j * 2] + (points[j * 2 + 2] - points[j * 2]) * t, points[j * 2 + 1] + (points[j * 2 + 3] - points[j * 2 + 1]) * t);
             }
-            if (gap < nearest) { nearest = gap; picked = points; }
+            if (mouse && grown === 1) for (let j = 7; j < STEPS - 4; j++) {
+                const gap = Math.hypot(points[j * 2] - mouse[0], (points[j * 2 + 1] - off - mouse[1]) * .6);
+                if (gap < nearest) { nearest = gap; picked = points; }
+            }
         }
         ctx.strokeStyle = INK; ctx.lineWidth = .8;
         fades.forEach((path, i) => { ctx.globalAlpha = .4 * (1 - i / FADES) ** 1.25; ctx.stroke(path); });
         ctx.globalAlpha = 1;
         if (picked) { // the one under the pointer
-            ctx.lineWidth = 1.4; ctx.beginPath(); picked.forEach((p) => ctx.lineTo(...p)); ctx.stroke();
-            dot(...picked[picked.length - 1], 3, INK);
+            ctx.lineWidth = 1.4; ctx.beginPath();
+            for (let j = 0; j <= STEPS; j++) ctx.lineTo(picked[j * 2], picked[j * 2 + 1]);
+            ctx.stroke(); dot(picked[STEPS * 2], picked[STEPS * 2 + 1], 3, INK);
         }
 
         // Clear a little room for the picture.
@@ -129,10 +139,10 @@ export function startCareer({ road, lines, chars, items, pictures, onReach }) {
 
     function buildPictures() {
         size = phone ? 150 : clamp(W * .2, 170, 270);
-        const columns = Math.round(size / (phone ? 5.2 : 6.6)); cell = size / columns;
+        const columns = Math.round(size / (phone ? 5.6 : 6.6)); cell = size / columns;
         // Across the line from the words when there is room, above them on a phone.
         slots = [{ x: W / 2, y: 44 }, ...ys.map((y, i) => (phone
-            ? { x: W * .33 + size / 2, y: y - 42 - size / 2 }
+            ? { x: i % 2 ? 16 + size / 2 : W * .3 + size / 2, y: y - 42 - size / 2 }
             : { x: W * (i % 2 ? .75 : .25), y: y + 62 }))];
         const read = pictures.map((name) => readPicture(name, columns)), count = Math.max(...read.map((r) => r.length));
         const start = read[LAST].map((c) => ({ ...c, x: c.x * .15, y: c.y * .15, alpha: 0 })); // hidden in the small logo
@@ -170,6 +180,7 @@ export function startCareer({ road, lines, chars, items, pictures, onReach }) {
         drawn = key;
 
         pen.setTransform(dpr, 0, 0, dpr, 0, 0); pen.clearRect(0, 0, W, H); pen.translate(0, -off);
+        let level = 1;
         for (let k = 0; k < parts.length; k++) {
             const p = parts[k], a = from[k], b = to[k], { m } = p, alpha = a.alpha + (b.alpha - a.alpha) * m;
             if (alpha < .02 || p.y < off - q || p.y > off + H + q) continue;
@@ -177,7 +188,8 @@ export function startCareer({ road, lines, chars, items, pictures, onReach }) {
             const glyph = m > .04 && m < .96 ? Math.floor(noise(k, tick) * LETTERS.length) // changing
                 : !REDUCED && noise(k, tick >> 4) > .985 ? 1 + Math.floor(noise(k, tick >> 4) * 1e4) % 8 : near.glyph; // a few flicker
             const glyphs = near.amber ? amber : ink, w = glyphs.height;
-            pen.globalAlpha = alpha; pen.drawImage(glyphs, glyph * w, 0, w, w, p.x - q / 2, p.y - q / 2, q, q);
+            if (alpha !== level) pen.globalAlpha = level = alpha;
+            pen.drawImage(glyphs, glyph * w, 0, w, w, p.x - q / 2, p.y - q / 2, q, q);
         }
         pen.globalAlpha = 1;
     }
@@ -187,13 +199,20 @@ export function startCareer({ road, lines, chars, items, pictures, onReach }) {
     function measure() {
         W = lines.clientWidth; H = lines.clientHeight;
         if (!W || !H) return;
-        phone = W < 768; dpr = Math.min(devicePixelRatio || 1, 2);
+        phone = W < 768; dpr = Math.min(devicePixelRatio || 1, phone ? 1.75 : 2);
         [lines, chars].forEach((c) => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); });
         const top = road.getBoundingClientRect().top;
         ys = items.map((el) => el.getBoundingClientRect().top - top + 26);
-        xs = items.map((_, i) => W * (phone ? .16 + (i % 2 ? .035 : -.025) : i === LAST ? .5 : i % 2 ? .56 : .44));
-        branches = makeBranches(LAST, phone ? 60 : 84);
+        xs = items.map((_, i) => W * (phone ? (i % 2 ? .87 : .13) : i === LAST ? .5 : i % 2 ? .56 : .44));
         buildPictures();
+        // On a phone the line changes sides below one entry's words and above the next one's picture.
+        turns = items.slice(0, LAST).map((el, i) => [el.firstElementChild.getBoundingClientRect().bottom - top + 4, ys[i + 1] - size - 50]);
+        branches = makeBranches(LAST, phone ? 60 : 84);
+        for (const b of branches) {
+            b.y0 = yAt(b.at); b.pieces = [];
+            const x0 = xAt(b.y0); b.points = new Float32Array((STEPS + 2) * 2);
+            for (let j = 0; j <= STEPS + 1; j++) b.points.set(branchAt(b, Math.min(1, j / STEPS), b.y0, x0), j * 2);
+        }
         follow();
     }
 
@@ -201,11 +220,12 @@ export function startCareer({ road, lines, chars, items, pictures, onReach }) {
         if (!ys.length) return;
         const down = NAV + H * .68 - road.getBoundingClientRect().top, eye = down + H * .12;
         aim = clamp(down, 0, ys[LAST]);
-        // A picture stays for the first half of the way to the next entry, then moves on.
+        // A picture breaks up while it is still well in view, and the next is ready as its entry comes up.
         const marks = [ys[0] - H * .5, ...ys];
+        const leave = phone ? .3 : .5;
         stop = 0;
         while (stop < LAST && eye >= marks[stop + 1]) stop++;
-        way = clamp(((eye - marks[stop]) / (marks[stop + 1] - marks[stop]) - .56) / .44);
+        way = clamp(((eye - marks[stop]) / (marks[stop + 1] - marks[stop]) - leave) / (1 - leave));
         const now = ys.filter((y) => y < aim + 4).length;
         if (now !== reached) { reached = now; onReach(now); }
         stale = true;

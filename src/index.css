@@ -38,18 +38,19 @@ html { overscroll-behavior-x: none; }
 }
 @supports (height: 100lvh) { .career-screen { --screen: calc(100lvh - 48px); } }
 .career-list { position: relative; padding-top: 270px; pointer-events: none; }
-.career-item { height: 96vh; min-height: 600px; scroll-margin-top: 34vh; }
+.career-item { height: 96vh; min-height: 600px; scroll-margin-top: 46vh; }
 .career-item:last-child { height: 76vh; min-height: 460px; }
 .career-item > div {
-    margin: 0 16px 0 33vw;
+    margin: 0 16px 0 30vw;
     background: #F7F7F4; box-shadow: 0 0 14px 10px #F7F7F4;
     pointer-events: auto;
 }
 .career-item > div > * { opacity: .38; transition: opacity .6s; }
 .career-item.is-reached > div > * { opacity: 1; }
+@media (max-width: 767px) { .career-item:nth-child(even) > div { margin: 0 30vw 0 16px; } }
 @media (min-width: 768px) {
     .career-list { padding-top: 34vh; }
-    .career-item { height: 92vh; min-height: 560px; }
+    .career-item { height: 92vh; min-height: 560px; scroll-margin-top: 34vh; }
     .career-item:last-child { height: 74vh; }
     .career-item > div {
         width: min(440px, 38vw); margin: 0 0 0 calc(50% + 6vw);
