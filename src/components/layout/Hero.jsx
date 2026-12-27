@@ -86,7 +86,7 @@ const Hero = () => {
                 {/* data-floor keeps the logo above it on phones */}
                 <div
                     data-floor
-                    className="absolute inset-x-0 bottom-[138px] flex justify-center lg:bottom-9 [@media(max-height:500px)]:bottom-5"
+                    className="absolute inset-x-0 bottom-[138px] flex justify-center sm:bottom-[175px] lg:bottom-9 [@media(max-height:500px)]:bottom-5"
                 >
                     <button
                         type="button"
