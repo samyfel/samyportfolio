@@ -20,7 +20,6 @@ const Hero = () => {
     const endRef = useRef(null);
     const [current, setCurrent] = useState(null);
     const [stage, setStage] = useState('locked');
-    const [intoWhite] = useState(() => new URLSearchParams(window.location.search).get('into') === 'white'); // test only
 
     useEffect(() => {
         const started = startHero({
@@ -32,11 +31,10 @@ const Hero = () => {
             photosFor,
             onPhoto: setCurrent,
             onStage: setStage,
-            intoWhite,
         });
         startedRef.current = started;
         return started.stop;
-    }, [intoWhite]);
+    }, []);
 
     const location = current && current.location !== '—' ? current.location : null;
 
@@ -55,7 +53,7 @@ const Hero = () => {
             {/* Darkens the photo behind the closing line */}
             <div
                 ref={endRef}
-                className={`pointer-events-none absolute inset-0 opacity-0 ${intoWhite ? 'text-ink' : 'bg-gradient-to-b from-transparent from-50% to-ink/80 text-paper'}`}
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-50% to-ink/80 text-paper opacity-0"
             >
                 <p className="hero-visible flex flex-col justify-end px-4 pb-10 font-serif text-[28px] leading-tight sm:px-10 sm:pb-14 sm:text-[42px]">
                     <span className="block max-w-[20em] [text-wrap:balance]">

@@ -37,10 +37,9 @@ function cover(ctx, img, W, H) {
  * `hero` is the screen everything sits in. `photosFor(isWide)` returns the photos to
  * rotate through, each with a `src`; `onPhoto` hears which one is showing. `onStage`
  * hears 'ready' when the button should show, 'leaving' when it is pressed and 'through'
- * at the end. With `intoWhite` the photo stays around the logo and the way in ends on
- * paper; without it the logo opens onto the photo. Returns `{ enter, stop }`.
+ * at the end. Returns `{ enter, stop }`.
  */
-export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto, onStage, intoWhite = false }) {
+export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto, onStage }) {
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ctx = canvas.getContext('2d'), mark = new Path2D(AF_PATH);
     const listeners = new AbortController(), { signal } = listeners;
@@ -167,19 +166,12 @@ export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto
 
     function drawZoom(go) {
         ctx.clearRect(0, 0, f.W, f.H);
-        if (go >= 1) { if (intoWhite) { ctx.fillStyle = PAPER; ctx.fillRect(0, 0, f.W, f.H); } return; }
-        if (REDUCED) {
-            if (intoWhite) { drawAround(1, 1, f.mark.x, f.mark.y); ctx.fillStyle = PAPER; }
-            ctx.globalAlpha = intoWhite ? go : 1 - go;
-            if (intoWhite) ctx.fillRect(0, 0, f.W, f.H); else ctx.drawImage(base, 0, 0);
-            ctx.globalAlpha = 1;
-            return;
-        }
-        // Equal scrolling multiplies the size equally, until the solid corner is wider than the screen.
+        if (go >= 1) return;
+        if (REDUCED) { ctx.globalAlpha = 1 - go; ctx.drawImage(base, 0, 0); ctx.globalAlpha = 1; return; }
+        // Equal time multiplies the size equally, until the solid corner is wider than the screen.
         const { u, x: mx, y: my } = f.mark, full = Math.hypot(f.W, f.H) / (28 * u), s = Math.exp(Math.log(full) * go ** 1.2);
         const ax = mx + AF_CORNER[0] * u, ay = my + AF_CORNER[1] * u, k = Math.min(1, go * 2.2);
         const tx = ax + (f.W / 2 - ax) * k - ax * s, ty = ay + (f.H / 2 - ay) * k - ay * s;
-        if (intoWhite) { drawAround(s, 1, mx * s + tx, my * s + ty); return; }
         ctx.fillStyle = PAPER; ctx.fillRect(0, 0, f.W, f.H);
         if (s < 1.6) ctx.drawImage(base, tx, ty, f.W * s, f.H * s);
         else { // closer in, redraw only the characters on screen so they stay sharp
@@ -191,13 +183,6 @@ export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto
             }
         }
         punch(u * s, mx * s + tx, my * s + ty, 1);
-    }
-    function drawAround(s, alpha, tx, ty) { // the photo with the blank logo in front, which comes closer faster
-        const k = s ** .3;
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(photo, (f.W - f.W * k) / 2, (f.H - f.H * k) / 2, f.W * k, f.H * k);
-        ctx.setTransform(f.mark.u * s, 0, 0, f.mark.u * s, tx, ty); ctx.fillStyle = PAPER; ctx.fill(mark, 'evenodd');
-        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
     }
     function punch(u, tx, ty, alpha) { // cut the logo out of the page, so the photo behind shows through
         ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = alpha; ctx.fillStyle = '#000';
@@ -222,9 +207,8 @@ export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto
             return;
         }
         mode = 'field';
-        const leaving = stage === 'leaving', active = drawField(now, dt, leaving && !intoWhite);
-        if (leaving && intoWhite) drawAround(1, at / OPEN, f.mark.x, f.mark.y);
-        else if (leaving) punch(f.mark.u, f.mark.x, f.mark.y, at / OPEN);
+        const leaving = stage === 'leaving', active = drawField(now, dt, leaving);
+        if (leaving) punch(f.mark.u, f.mark.x, f.mark.y, at / OPEN);
         if (stage === 'locked' && ((active > n * REVEALED && lastInput > 0) || now - born > PATIENCE)) setStage('ready');
         if (active) shown = true;
         else if (shown && !leaving) { shown = false; index++; setPhoto(); } // all faded: line up the next photo
