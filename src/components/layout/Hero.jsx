@@ -38,8 +38,8 @@ const Hero = () => {
     const location = current && current.location !== '—' ? current.location : null;
 
     return (
-        <div ref={trackRef} className="h-[380vh]">
-            <section ref={heroRef} className="sticky top-0 h-screen h-[100svh] overflow-hidden bg-paper">
+        <div ref={trackRef} className="h-[300vh] sm:h-[380vh]">
+            <section ref={heroRef} className="hero-full sticky top-0 select-none overflow-hidden bg-paper [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]">
                 <canvas ref={photoRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
                 <canvas
                     ref={canvasRef}
@@ -48,44 +48,49 @@ const Hero = () => {
                     aria-label="AF logo in a field of characters, with one of Samy's film photos behind it"
                 />
 
-                {/* data-clear keeps the characters away from the text */}
+                {/* Darkens the photo behind the closing line */}
                 <div
-                    ref={nameRef}
-                    data-clear
-                    className="pointer-events-none absolute bottom-6 left-4 max-w-[calc(100%-2rem)] sm:bottom-9 sm:left-10"
+                    ref={endRef}
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent from-50% to-ink/80 opacity-0"
                 >
-                    <h1 className="font-serif text-[42px] leading-tight text-ink sm:text-6xl">Samy Fallah</h1>
-                    <p className="mt-2 font-mono text-[13px] leading-normal text-ink-muted sm:text-sm">
-                        <span className="italic">Amor Fati</span>, love of fate.
-                        <br />
-                        <span className="[@media(pointer:coarse)]:hidden">
-                            Move to develop, click to scatter, scroll to go through.
-                        </span>
-                        <span className="hidden [@media(pointer:coarse)]:inline">
-                            Drag to develop, tap to scatter, scroll to go through.
+                    <p className="hero-visible flex items-end px-4 pb-24 font-serif text-[28px] leading-tight text-paper sm:px-10 sm:pb-14 sm:text-[42px]">
+                        <span className="block max-w-[20em] [text-wrap:balance]">
+                            Love the experience, stay excited for what&apos;s next.
                         </span>
                     </p>
                 </div>
 
-                <p
-                    ref={endRef}
-                    className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-ink/70 px-4 pb-10 pt-36 font-serif text-[26px] leading-tight text-paper opacity-0 sm:px-10 sm:pb-14 sm:text-[42px]"
-                >
-                    <span className="block max-w-[20em] [text-wrap:balance]">
-                        Love the experience, stay excited for what&apos;s next.
-                    </span>
-                </p>
-
-                {current && (
-                    <Link
-                        to={`/photography?photo=${current.number}`}
-                        className="absolute right-4 top-16 bg-paper px-3 py-2 font-mono text-xs text-ink-muted transition-colors hover:text-signal sm:bottom-9 sm:right-10 sm:top-auto"
-                        aria-label={`Open photo ${current.number} of ${PAGE_ORDER.length}${location ? `, ${location}` : ''}`}
+                <div data-visible className="hero-visible pointer-events-none absolute inset-x-0 top-0">
+                    {/* data-clear keeps the characters away from the text */}
+                    <div
+                        ref={nameRef}
+                        data-clear
+                        className="absolute bottom-5 left-4 max-w-[calc(100%-2rem)] sm:bottom-9 sm:left-10"
                     >
-                        {location && <span className="mr-3">{location}</span>}
-                        {current.number} / {PAGE_ORDER.length}
-                    </Link>
-                )}
+                        <h1 className="font-serif text-[clamp(34px,11.5vw,52px)] leading-tight text-ink sm:text-6xl">Samy Fallah</h1>
+                        <p className="mt-1.5 font-mono text-[13px] leading-normal text-ink-muted sm:text-sm">
+                            <span className="italic">Amor Fati</span>, love of fate.
+                            <br />
+                            <span className="[@media(pointer:coarse)]:hidden">
+                                Move to develop, click to scatter, scroll to go through.
+                            </span>
+                            <span className="hidden [@media(pointer:coarse)]:inline">
+                                Drag, tap, then scroll.
+                            </span>
+                        </p>
+                    </div>
+
+                    {current && (
+                        <Link
+                            to={`/photography?photo=${current.number}`}
+                            className="pointer-events-auto absolute bottom-3 right-1 flex min-h-11 flex-col items-end justify-center bg-paper px-3 font-mono text-xs text-ink-muted transition-colors hover:text-signal sm:bottom-9 sm:right-10 sm:min-h-0 sm:flex-row sm:gap-3 sm:py-2"
+                            aria-label={`Open photo ${current.number} of ${PAGE_ORDER.length}${location ? `, ${location}` : ''}`}
+                        >
+                            {location && <span>{location}</span>}
+                            <span>{current.number} / {PAGE_ORDER.length}</span>
+                        </Link>
+                    )}
+                </div>
             </section>
         </div>
     );

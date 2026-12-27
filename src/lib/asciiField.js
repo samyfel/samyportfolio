@@ -6,6 +6,18 @@ export const RAMP = ' .:-=+*#%@', SCRAMBLE = '!<>-_/[]{}=+*^?#%&01';
 export const noise = (r, c) => { const x = Math.sin(r * 127.1 + c * 311.7) * 43758.5453; return x - Math.floor(x); };
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
+// Size and centre of the logo, in canvas pixels, within what a phone shows with its bars out.
+function placeMark(host, box, dpr) {
+    const w = box.width, h = host.querySelector('[data-visible]').clientHeight, nav = 48;
+    const fit = (tall, wide) => Math.min(tall / AF_SIZE[1], wide / AF_SIZE[0]) * dpr;
+    if (w < 600) { // phone: between the menu and the name
+        const floor = host.querySelector('[data-clear]').getBoundingClientRect().top - box.top;
+        return { u: fit((floor - nav) * .74, w * .84), cx: w / 2 * dpr, cy: (nav + floor) / 2 * dpr };
+    }
+    if (h < 500) return { u: fit(h * .6, w * .4), cx: w * .7 * dpr, cy: (nav + h) / 2 * dpr }; // phone on its side: beside the name
+    return { u: fit(h * .58, w * .84), cx: w / 2 * dpr, cy: h * .47 * dpr };
+}
+
 export function makeField(host, canvas, maxCells = 16000) {
     const box = host.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
     let w = box.width < 600 ? 6.4 : 7.2;
@@ -13,7 +25,7 @@ export function makeField(host, canvas, maxCells = 16000) {
     const cw = Math.round(w * dpr), ch = Math.round(w * 1.65 * dpr);
     const W = canvas.width = Math.round(box.width * dpr), H = canvas.height = Math.round(box.height * dpr);
     const cols = Math.ceil(W / cw), rows = Math.ceil(H / ch);
-    const u = Math.min(H * .58 / AF_SIZE[1], W * .84 / AF_SIZE[0]), cx = W / 2, cy = H * (box.width < 600 ? .42 : .47);
+    const { u, cx, cy } = placeMark(host, box, dpr);
     const mark = { u, x: cx - AF_CENTER[0] * u, y: cy - AF_CENTER[1] * u };
 
     const m = document.createElement('canvas'); m.width = cols; m.height = rows;

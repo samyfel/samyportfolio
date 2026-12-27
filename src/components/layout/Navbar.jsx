@@ -108,7 +108,7 @@ const Navbar = ({ onOpenResume }) => {
                         spellCheck={false}
                         autoComplete="off"
                         aria-label="site command input"
-                        className="absolute inset-0 w-full opacity-0 cursor-text"
+                        className="absolute inset-0 w-full text-base opacity-0 cursor-text"
                     />
                 </span>
 
@@ -125,7 +125,7 @@ const Navbar = ({ onOpenResume }) => {
                                     e.stopPropagation();
                                     handleChipClick(chip);
                                 }}
-                                className="text-ink-muted hover:text-signal transition-colors"
+                                className="py-3 text-ink-muted hover:text-signal transition-colors"
                             >
                                 {chip}
                             </button>
