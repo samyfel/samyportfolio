@@ -4,6 +4,7 @@ import Navbar from './components/layout/Navbar';
 import ScrollToTop from './components/layout/ScrollToTop';
 import PageMeta from './components/layout/PageMeta';
 import Hero from './components/layout/Hero';
+import AmorFati from './components/layout/AmorFati';
 import TimelineStory from './components/layout/TimelineStory';
 import Contact from './components/layout/Contact';
 import Writing from './components/layout/Writing';
@@ -28,6 +29,7 @@ function App() {
                                 path="/"
                             />
                             <Hero />
+                            <AmorFati />
                             <TimelineStory />
                             <Contact />
                         </>
