@@ -1,124 +1,93 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { EXPERIENCE, EDUCATION } from '../../data/timeline';
-import AsciiLogo from './AsciiLogo';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { heroPhotoFiles } from '../../data/heroPhotos';
+import { startHero } from '../../lib/heroField';
+import { PAGE_ORDER, heroSrc } from '../../lib/photoSources';
 
-const COMMAND_1 = 'develop ./af.png';
-const COMMAND_2 = 'whoami --history';
-
-const QUICK_LIST = [...EXPERIENCE].reverse().concat(EDUCATION);
-
-const useTypedLine = (command, start) => {
-    const [typed, setTyped] = useState('');
-    const [done, setDone] = useState(false);
-
-    useEffect(() => {
-        if (!start) return;
-        const startDelay = setTimeout(() => {
-            let i = 0;
-            const interval = setInterval(() => {
-                i += 1;
-                setTyped(command.slice(0, i));
-                if (i >= command.length) {
-                    clearInterval(interval);
-                    setTimeout(() => setDone(true), 200);
-                }
-            }, 38);
-        }, 400);
-        return () => clearTimeout(startDelay);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [start]);
-
-    return [typed, done];
-};
-
-const TypedLine = ({ typed, done, action }) => (
-    <div className="flex items-baseline justify-between gap-3 font-mono text-sm text-ink-muted mb-6">
-        <div>
-            <span className="text-signal">{'>'}</span> {typed}
-            {!done && <span className="inline-block w-[7px] h-[1em] bg-signal animate-caret ml-px align-middle" />}
-        </div>
-        {done && action}
-    </div>
+const BY_FILE = new Map(
+    PAGE_ORDER.map((photo, i) => [photo.file, { ...photo, src: heroSrc(photo), number: i + 1 }]),
 );
 
-const Hero = ({ onOpenResume }) => {
-    const [start, setStart] = useState(false);
+const photosFor = (wide) =>
+    heroPhotoFiles(new Date().getHours(), wide).map((file) => BY_FILE.get(file)).filter(Boolean);
 
-    useEffect(() => {
-        const t = setTimeout(() => setStart(true), 300);
-        return () => clearTimeout(t);
-    }, []);
+const Hero = () => {
+    const trackRef = useRef(null);
+    const heroRef = useRef(null);
+    const photoRef = useRef(null);
+    const canvasRef = useRef(null);
+    const nameRef = useRef(null);
+    const endRef = useRef(null);
+    const [current, setCurrent] = useState(null);
 
-    const [typed1, done1] = useTypedLine(COMMAND_1, start);
-    const [typed2, done2] = useTypedLine(COMMAND_2, done1);
+    useEffect(
+        () =>
+            startHero({
+                track: trackRef.current,
+                hero: heroRef.current,
+                photo: photoRef.current,
+                canvas: canvasRef.current,
+                nameEl: nameRef.current,
+                end: endRef.current,
+                photosFor,
+                onPhoto: setCurrent,
+            }),
+        [],
+    );
+
+    const location = current && current.location !== '—' ? current.location : null;
 
     return (
-        <section className="bg-paper pt-32 pb-16 px-6 sm:px-10">
-            <div className="max-w-3xl mx-auto">
-                <motion.h1
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="font-serif text-5xl sm:text-6xl text-ink mb-10"
+        <div ref={trackRef} className="h-[380vh]">
+            <section ref={heroRef} className="sticky top-0 h-screen h-[100svh] overflow-hidden bg-paper">
+                <canvas ref={photoRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
+                <canvas
+                    ref={canvasRef}
+                    className="absolute inset-0 h-full w-full cursor-crosshair touch-pan-y"
+                    role="img"
+                    aria-label="AF logo in a field of characters, with one of Samy's film photos behind it"
+                />
+
+                {/* data-clear keeps the characters away from the text */}
+                <div
+                    ref={nameRef}
+                    data-clear
+                    className="pointer-events-none absolute bottom-6 left-4 max-w-[calc(100%-2rem)] sm:bottom-9 sm:left-10"
                 >
-                    Samy Fallah
-                </motion.h1>
-
-                <div className="flex flex-col sm:flex-row gap-8 sm:gap-10">
-                    <div className="sm:w-1/2 shrink-0">
-                        <TypedLine typed={typed1} done={done1} />
-
-                        {done1 && (
-                            <>
-                                <AsciiLogo />
-                                <p className="font-mono text-[11px] text-ink-muted/60 mt-3 max-w-xs">
-                                    AF — <span className="italic">Amor Fati</span>, love of fate. Everything happens
-                                    for a reason: love the experience, stay excited for what's next.
-                                </p>
-                            </>
-                        )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                        <TypedLine
-                            typed={typed2}
-                            done={done2}
-                            action={
-                                <button
-                                    onClick={onOpenResume}
-                                    className="font-mono text-xs text-signal hover:underline shrink-0"
-                                >
-                                    resume ↗
-                                </button>
-                            }
-                        />
-
-                        {done2 && (
-                            <div className="flex flex-col divide-y divide-ink/10 border-t border-ink/10">
-                                {QUICK_LIST.map((entry) => (
-                                    <div key={entry.org} className="flex flex-col gap-0.5 py-2.5">
-                                        <span className="font-mono text-xs text-ink-muted/70">{entry.period}</span>
-                                        <span className="text-ink">{entry.org}</span>
-                                        <span className="text-ink-muted text-sm">{entry.title}</span>
-                                        {entry.href && (
-                                            <a
-                                                href={entry.href}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="font-mono text-xs text-signal hover:underline"
-                                            >
-                                                {entry.href.replace('https://', '')} ↗
-                                            </a>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                    <h1 className="font-serif text-[42px] leading-tight text-ink sm:text-6xl">Samy Fallah</h1>
+                    <p className="mt-2 font-mono text-[13px] leading-normal text-ink-muted sm:text-sm">
+                        <span className="italic">Amor Fati</span>, love of fate.
+                        <br />
+                        <span className="[@media(pointer:coarse)]:hidden">
+                            Move to develop, click to scatter, scroll to go through.
+                        </span>
+                        <span className="hidden [@media(pointer:coarse)]:inline">
+                            Drag to develop, tap to scatter, scroll to go through.
+                        </span>
+                    </p>
                 </div>
-            </div>
-        </section>
+
+                <p
+                    ref={endRef}
+                    className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-ink/70 px-4 pb-10 pt-36 font-serif text-[26px] leading-tight text-paper opacity-0 sm:px-10 sm:pb-14 sm:text-[42px]"
+                >
+                    <span className="block max-w-[20em] [text-wrap:balance]">
+                        Love the experience, stay excited for what&apos;s next.
+                    </span>
+                </p>
+
+                {current && (
+                    <Link
+                        to={`/photography?photo=${current.number}`}
+                        className="absolute right-4 top-16 bg-paper px-3 py-2 font-mono text-xs text-ink-muted transition-colors hover:text-signal sm:bottom-9 sm:right-10 sm:top-auto"
+                        aria-label={`Open photo ${current.number} of ${PAGE_ORDER.length}${location ? `, ${location}` : ''}`}
+                    >
+                        {location && <span className="mr-3">{location}</span>}
+                        {current.number} / {PAGE_ORDER.length}
+                    </Link>
+                )}
+            </section>
+        </div>
     );
 };
 

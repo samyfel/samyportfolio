@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { AF_PATH, AF_VIEWBOX } from '../../lib/afMark';
 
 const CHIPS = ['home', 'photos', 'resume', 'writing'];
 
@@ -82,10 +83,15 @@ const Navbar = ({ onOpenResume }) => {
     return (
         <nav className="fixed top-0 w-full z-50 bg-paper/90 backdrop-blur-sm border-b border-ink/10">
             <div
-                className="max-w-5xl mx-auto px-4 sm:px-6 min-h-12 py-3 sm:py-0 flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-sm cursor-text"
+                className="px-4 sm:px-10 min-h-12 flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-sm cursor-text"
                 onClick={() => inputRef.current?.focus()}
             >
-                <span className="text-ink-muted select-none shrink-0">samy@fallah ~ %</span>
+                <Link to="/" aria-label="AF, home" className="shrink-0 py-3 mr-1" onClick={(e) => e.stopPropagation()}>
+                    <svg viewBox={AF_VIEWBOX} className="h-5 w-auto fill-ink" aria-hidden="true">
+                        <path d={AF_PATH} fillRule="evenodd" />
+                    </svg>
+                </Link>
+                <span className="hidden sm:inline text-ink-muted select-none shrink-0">samy@fallah ~ %</span>
 
                 <span className="relative flex items-center min-w-[1ch]">
                     <span className="whitespace-pre text-ink">{value}</span>
