@@ -75,7 +75,7 @@ const Hero = () => {
                                 Move to develop, click to scatter, scroll to go through.
                             </span>
                             <span className="hidden [@media(pointer:coarse)]:inline">
-                                Drag, tap, then scroll.
+                                Drag, tap, then swipe up.
                             </span>
                         </p>
                     </div>
