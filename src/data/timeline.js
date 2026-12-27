@@ -58,12 +58,6 @@ export const EDUCATION = {
     blurb: 'Finance & Fintech concentrations · GPA 3.6/4.0 · Boston, MA',
 };
 
-export const withIntensity = (entries) =>
-    entries.map((e, i) => ({
-        ...e,
-        intensity: entries.length === 1 ? 0.9 : 0.3 + (i / (entries.length - 1)) * 0.6,
-    }));
-
 export const buildCells = (entries) => {
     const cells = new Array(TOTAL_QUARTERS).fill(null);
     entries.forEach((entry) => {
@@ -81,4 +75,20 @@ export const spanStyle = (entry) => {
         marginLeft: `${(from / TOTAL_QUARTERS) * 100}%`,
         width: `${((to - from + 1) / TOTAL_QUARTERS) * 100}%`,
     };
+};
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Start and end of an entry in years, such as 2023.0 to 2023.5 for Jan – Jun 2023.
+// Reads the months in `period`, and falls back to the quarters when it has none.
+export const entrySpan = ({ period, start, end }, now = new Date()) => {
+    const [from, to] = period.split('–').map((part) => {
+        if (part.trim() === 'Present') return now.getFullYear() + now.getMonth() / 12;
+        const [month, year] = part.trim().split(' ');
+        return MONTHS.includes(month) ? Number(year) + MONTHS.indexOf(month) / 12 : null;
+    });
+    return [
+        from ?? start[0] + (start[1] - 1) / 4,
+        to === null ? end[0] + end[1] / 4 : to + 1 / 12, // through the end of the last month
+    ];
 };
