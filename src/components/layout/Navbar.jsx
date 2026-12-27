@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AF_PATH, AF_VIEWBOX } from '../../lib/afMark';
 
-const CHIPS = ['home', 'photos', 'resume', 'writing'];
+const CHIPS = ['home', 'resume', 'photos', 'writing'];
 
 const ROUTES = {
     whoami: '/',
-    home: '/',
+    home: '/#about', // past the intro
     photos: '/photography',
     photography: '/photography',
     writing: '/writing',
@@ -54,12 +54,8 @@ const Navbar = ({ onOpenResume }) => {
             onOpenResume?.();
             flashStatus('ok', '→ opening resume.pdf');
         } else if (cmd in ROUTES) {
-            if (ROUTES[cmd] === '/' && location.pathname === '/') {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            } else {
-                navigate(ROUTES[cmd]);
-            }
-            flashStatus('ok', `→ ${ROUTES[cmd]}`);
+            navigate(ROUTES[cmd]); // ScrollToTop moves the page, also when we are on it already
+            flashStatus('ok', `→ ${cmd}`);
         } else if (cmd in SCROLL_TARGETS) {
             goToSection(SCROLL_TARGETS[cmd]);
             flashStatus('ok', `→ #${SCROLL_TARGETS[cmd]}`);
@@ -86,7 +82,7 @@ const Navbar = ({ onOpenResume }) => {
                 className="px-4 sm:px-10 min-h-12 flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-sm cursor-text"
                 onClick={() => inputRef.current?.focus()}
             >
-                <Link to="/" aria-label="AF, home" className="shrink-0 py-3 mr-1" onClick={(e) => e.stopPropagation()}>
+                <Link to="/" aria-label="AF, back to the intro" className="shrink-0 py-3 mr-1" onClick={(e) => e.stopPropagation()}>
                     <svg viewBox={AF_VIEWBOX} className="h-5 w-auto fill-ink" aria-hidden="true">
                         <path d={AF_PATH} fillRule="evenodd" />
                     </svg>

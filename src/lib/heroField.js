@@ -1,21 +1,8 @@
 import { AF_CORNER, AF_PATH } from './afMark';
 import { INK, PAPER, RAMP, SCRAMBLE, SIGNAL, clamp, drawChars, makeField, noise } from './asciiField';
 
-// Stages of the way in, from 0 to 1: the logo is open onto the photo at OPEN, and we are through it at THROUGH.
-const OPEN = .1, THROUGH = .74;
-const WAY_IN = [[600, OPEN], [2800, THROUGH], [1100, 1]]; // how many ms each stage takes, and where it ends
-const REVEALED = .07; // the button comes up once this much of the photo is showing,
-const PATIENCE = 7000; // or after this long, so nobody gets stuck
-
-const smooth = (t) => t * t * (3 - 2 * t);
-function progress(ms) {
-    let from = 0;
-    for (const [length, to] of WAY_IN) {
-        if (ms < length) return from + (to - from) * smooth(ms / length);
-        ms -= length; from = to;
-    }
-    return 1;
-}
+const THROUGH = .74; // scroll stages: nothing until START, the logo is open onto the photo at OPEN, and we are through it here
+const HOLD_MS = 200; // a finger that rests this long before moving means to draw
 
 const loadImage = (src) => new Promise((ok, no) => {
     const img = new Image();
@@ -31,22 +18,21 @@ function cover(ctx, img, W, H) {
 
 /**
  * The landing page animation. A photo sits behind a field of characters: moving
- * develops it, clicking scatters the characters. The page is locked until the visitor
- * presses the button, which flies them through the logo.
+ * develops it, clicking scatters the characters, scrolling flies through the logo.
  *
- * `hero` is the screen everything sits in. `photosFor(isWide)` returns the photos to
- * rotate through, each with a `src`; `onPhoto` hears which one is showing. `onStage`
- * hears 'ready' when the button should show, 'leaving' when it is pressed and 'through'
- * at the end. Returns `{ enter, stop }`.
+ * `track` is the tall scrolling element, `hero` the sticky screen inside it.
+ * `photosFor(isWide)` returns the photos to rotate through, each with a `src`;
+ * `onPhoto` hears which one is showing. Returns a function that stops everything.
  */
-export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto, onStage }) {
+export function startHero({ track, hero, canvas, photo, nameEl, end, photosFor, onPhoto }) {
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ctx = canvas.getContext('2d'), mark = new Path2D(AF_PATH);
+    const TOUCH = matchMedia('(pointer: coarse)').matches;
+    const START = TOUCH ? .08 : .02, OPEN = TOUCH ? .17 : .1; // fingers slip, so they get more slack
     const listeners = new AbortController(), { signal } = listeners;
 
     let f, base, ink, amber, scramble, n = 0, v, hold, free, loose, x, y, vx, vy, tone = null;
-    let index = Math.floor(Math.random() * 20), job = 0, raf = 0, shown = false, dirty = true, wave = null, last = 0, lastInput = -1e9, mode = '';
-    let stage = 'locked', entered = 0, at = 0; // `at` is how far in we are
+    let index = Math.floor(Math.random() * 20), job = 0, raf = 0, shown = false, dirty = true, wave = null, last = 0, lastInput = -1e9, scrollP = 0, mode = '';
 
     function sheet(chars, colour) {
         const s = document.createElement('canvas'); s.width = f.cw * 2 * chars.length; s.height = f.ch * 2;
@@ -168,7 +154,7 @@ export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto
         ctx.clearRect(0, 0, f.W, f.H);
         if (go >= 1) return;
         if (REDUCED) { ctx.globalAlpha = 1 - go; ctx.drawImage(base, 0, 0); ctx.globalAlpha = 1; return; }
-        // Equal time multiplies the size equally, until the solid corner is wider than the screen.
+        // Equal scrolling multiplies the size equally, until the solid corner is wider than the screen.
         const { u, x: mx, y: my } = f.mark, full = Math.hypot(f.W, f.H) / (28 * u), s = Math.exp(Math.log(full) * go ** 1.2);
         const ax = mx + AF_CORNER[0] * u, ay = my + AF_CORNER[1] * u, k = Math.min(1, go * 2.2);
         const tx = ax + (f.W / 2 - ax) * k - ax * s, ty = ay + (f.H / 2 - ay) * k - ay * s;
@@ -194,56 +180,31 @@ export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto
         raf = requestAnimationFrame(frame);
         const dt = Math.min(.034, (now - last) / 1000); last = now;
         if (!f) return;
-        if (stage === 'through' && !dirty) return; // the last picture stays
-        if (stage === 'leaving') at = progress(now - entered);
-        nameEl.style.opacity = clamp(1 - at / OPEN);
-        end.style.opacity = clamp((at - .77) / .2);
-        if (at === 1 && stage === 'leaving') { unlock(); setStage('through'); }
+        const b = track.getBoundingClientRect();
+        if (b.bottom < 0) return;
+        const p = clamp(-b.top / (b.height - hero.clientHeight));
+        scrollP += (p - scrollP) * (1 - Math.exp(-14 * dt));
+        if (Math.abs(p - scrollP) < .0004) scrollP = p;
+        nameEl.style.opacity = clamp(1 - (scrollP - START) / .085);
+        end.style.opacity = clamp((scrollP - .77) / .11);
 
-        if (at > OPEN) {
+        if (scrollP > OPEN) {
             if (mode !== 'zoom') { v.fill(0); loose.fill(0); wave = null; shown = false; }
-            drawZoom(clamp((at - OPEN) / (THROUGH - OPEN)));
-            mode = 'zoom'; dirty = false;
+            const key = 'zoom' + scrollP;
+            if (mode !== 'zoom' || key !== drawZoom.key || dirty) drawZoom(clamp((scrollP - OPEN) / (THROUGH - OPEN)));
+            drawZoom.key = key; mode = 'zoom'; dirty = false;
             return;
         }
         mode = 'field';
-        const leaving = stage === 'leaving', active = drawField(now, dt, leaving);
-        if (leaving) punch(f.mark.u, f.mark.x, f.mark.y, at / OPEN);
-        if (stage === 'locked' && ((active > n * REVEALED && lastInput > 0) || now - born > PATIENCE)) setStage('ready');
+        const active = drawField(now, dt, scrollP > START);
+        if (scrollP > START) punch(f.mark.u, f.mark.x, f.mark.y, (scrollP - START) / (OPEN - START));
         if (active) shown = true;
-        else if (shown && !leaving) { shown = false; index++; setPhoto(); } // all faded: line up the next photo
+        else if (shown && scrollP <= START) { shown = false; index++; setPhoto(); } // all faded: line up the next photo
     }
-
-    const born = performance.now();
-    const setStage = (next) => { stage = next; onStage(next); };
-    const root = document.documentElement;
-    const lock = () => { root.style.overflow = 'hidden'; hero.style.touchAction = canvas.style.touchAction = 'none'; };
-    const unlock = () => { root.style.overflow = ''; hero.style.touchAction = canvas.style.touchAction = ''; };
-    const held = () => stage === 'locked' || stage === 'ready';
-    function enter() {
-        if (!held()) return;
-        entered = performance.now();
-        setStage('leaving');
-    }
-    lock();
-    // Trying to scroll brings the button up, and a jump further down the page (the menu's `contact`) opens the lock.
-    addEventListener('wheel', e => {
-        if (!held() || e.ctrlKey || !hero.contains(e.target)) return;
-        e.preventDefault();
-        if (stage === 'locked') setStage('ready');
-    }, { passive: false, signal });
-    addEventListener('keydown', e => {
-        if (!held() || !['ArrowDown', 'PageDown', 'End', ' '].includes(e.key) || e.target.closest('input, button, a, [role="dialog"]')) return;
-        e.preventDefault();
-        if (stage === 'locked') setStage('ready');
-    }, { signal });
-    addEventListener('scroll', () => {
-        if (stage !== 'through' && scrollY > hero.clientHeight / 2) { at = 1; end.style.opacity = 1; dirty = true; mode = ''; unlock(); setStage('through'); }
-    }, { passive: true, signal });
 
     let px = null, py = null, pt = 0;
     function move(e) {
-        if (!f || !held()) return;
+        if (!f || scrollP > START) return;
         const b = hero.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top, now = performance.now();
         lastInput = now;
         if (px === null) develop(mx, my, 105, .3, now);
@@ -258,15 +219,43 @@ export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto
     hero.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') move(e); }, { signal });
     hero.addEventListener('pointerleave', () => { px = py = null; }, { signal });
 
+    // A finger either draws or scrolls, never both. A quick swipe up or down scrolls. Moving
+    // sideways, or resting a moment first, draws and holds the page still.
+    let touch = null;
+    hero.addEventListener('touchstart', e => {
+        if (e.touches.length > 1) { touch = null; return; }
+        const { clientX: x0, clientY: y0 } = e.touches[0];
+        touch = { x0, y0, t: e.timeStamp, draws: null };
+        clearTimeout(settling);
+    }, { passive: true, signal });
     hero.addEventListener('touchmove', e => {
-        if (!held() || e.touches.length > 1) return;
-        if (e.cancelable) e.preventDefault(); // the finger draws; the page stays where it is
+        if (!touch || e.touches.length > 1) return;
+        const { clientX, clientY } = e.touches[0], dx = Math.abs(clientX - touch.x0), dy = Math.abs(clientY - touch.y0);
+        if (touch.draws === null) {
+            if (dx + dy < 3) return;
+            touch.draws = e.cancelable && scrollP <= START && (e.timeStamp - touch.t > HOLD_MS || dy < dx * 1.5);
+        }
+        if (!touch.draws) return;
+        if (e.cancelable) e.preventDefault();
         move(e.touches[0]);
     }, { passive: false, signal });
-    ['touchend', 'touchcancel'].forEach(type => hero.addEventListener(type, () => { px = py = null; }, { passive: true, signal }));
+    const lift = () => { px = py = null; touch = null; settle(); };
+    ['touchend', 'touchcancel'].forEach(type => hero.addEventListener(type, lift, { passive: true, signal }));
+
+    // A scroll too short to have meant it goes back to the start.
+    let settling;
+    function settle() {
+        clearTimeout(settling);
+        if (!TOUCH) return;
+        settling = setTimeout(() => {
+            const b = track.getBoundingClientRect(), p = -b.top / (b.height - hero.clientHeight);
+            if (!touch && p > 0 && p < OPEN) scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+        }, 160);
+    }
+    addEventListener('scroll', settle, { passive: true, signal });
 
     hero.addEventListener('click', e => {
-        if (!tone || !held() || e.target.closest('a, button')) return;
+        if (!tone || scrollP > START || e.target.closest('a')) return;
         const b = hero.getBoundingClientRect(), cx = e.clientX - b.left, cy = e.clientY - b.top, now = performance.now();
         lastInput = now; wave = { x: cx * f.dpr, y: cy * f.dpr, t: now };
         push(cx, cy, Math.hypot(b.width, b.height), 0, 0, Math.max(1100, b.width * 1.5), now);
@@ -289,13 +278,12 @@ export function startHero({ hero, canvas, photo, nameEl, end, photosFor, onPhoto
         raf = requestAnimationFrame(frame);
     });
 
-    const stop = () => {
+    return () => {
         listeners.abort();
-        unlock();
         observer.disconnect();
         clearTimeout(timer);
+        clearTimeout(settling);
         cancelAnimationFrame(raf);
         job++;
     };
-    return { enter, stop };
 }

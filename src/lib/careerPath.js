@@ -141,10 +141,11 @@ export function startCareer({ road, screen, strips, lines, chars, items, picture
         make(0);
     }
     function moveSheets() {
-        const { long, cover, opening, above, tip } = sheets, shown = Math.max(80, head + 6), at = (x, y) => `translate3d(${x}px,${y}px,0)`;
+        const { long, cover, opening, above, tip } = sheets, shown = Math.max(75, head + 6), at = (x, y) => `translate3d(${x}px,${y}px,0)`;
         cover.style.transform = at(0, bloom === 1 ? long : head - 50 + ease(bloom) * H);
         opening.style.transform = at(0, shown - long); above.style.transform = at(0, long - shown);
         tip.style.transform = at(xAt(head), head);
+        tip.style.opacity = head > 69 ? 1 : 0; // not before it is past the logo
     }
 
     function drawBranches() {
