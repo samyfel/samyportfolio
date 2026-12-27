@@ -27,6 +27,38 @@ body {
 .hero-full { height: 100vh; height: 100lvh; }
 .hero-visible { height: 100vh; height: 100svh; }
 
+/* A sideways swipe on the page shouldn't leave it */
+html { overscroll-behavior-x: none; }
+
+/* The timeline: a screen of canvas that stays put while the entries scroll over it */
+.career-screen {
+    --screen: calc(100vh - 48px);
+    position: sticky; top: 48px;
+    height: var(--screen); margin-bottom: calc(-1 * var(--screen));
+}
+@supports (height: 100lvh) { .career-screen { --screen: calc(100lvh - 48px); } }
+.career-list { position: relative; padding-top: 270px; pointer-events: none; }
+.career-item { height: 96vh; min-height: 600px; scroll-margin-top: 34vh; }
+.career-item:last-child { height: 76vh; min-height: 460px; }
+.career-item > div {
+    margin: 0 16px 0 33vw;
+    background: #F7F7F4; box-shadow: 0 0 14px 10px #F7F7F4;
+    pointer-events: auto;
+}
+.career-item > div > * { opacity: .38; transition: opacity .6s; }
+.career-item.is-reached > div > * { opacity: 1; }
+@media (min-width: 768px) {
+    .career-list { padding-top: 34vh; }
+    .career-item { height: 92vh; min-height: 560px; }
+    .career-item:last-child { height: 74vh; }
+    .career-item > div {
+        width: min(440px, 38vw); margin: 0 0 0 calc(50% + 6vw);
+        box-shadow: 0 0 26px 22px #F7F7F4;
+    }
+    .career-item:nth-child(even) > div { margin-left: calc(50% - 6vw - min(440px, 38vw)); }
+}
+@media (prefers-reduced-motion: reduce) { .career-item > div > * { transition: none; } }
+
 @keyframes caret-blink {
     0%, 49% { opacity: 1; }
     50%, 100% { opacity: 0; }
