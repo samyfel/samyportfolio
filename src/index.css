@@ -22,6 +22,11 @@ body {
     body { animation: none; }
 }
 
+/* The pages cover the grain almost completely, and drifting it repaints a phone's screen on every frame */
+@media (max-width: 767px) {
+    body { animation: none; background-image: none; opacity: 1; }
+}
+
 /* Phone browsers slide their bars in and out. The landing page fills the screen with
    the bars hidden, while its text stays inside what is visible with the bars showing. */
 .hero-full { height: 100vh; height: 100lvh; }
@@ -30,11 +35,11 @@ body {
 /* A sideways swipe on the page shouldn't leave it */
 html { overscroll-behavior-x: none; }
 
-/* The timeline: a screen of canvas that stays put while the entries scroll over it */
+/* The timeline: .career-screen is never seen, it measures how much of the page shows under the menu */
 .career-screen {
     --screen: calc(100vh - 48px);
-    position: sticky; top: 48px;
-    height: var(--screen); margin-bottom: calc(-1 * var(--screen));
+    position: absolute; top: 0; width: 100%;
+    height: var(--screen); visibility: hidden;
 }
 @supports (height: 100lvh) { .career-screen { --screen: calc(100lvh - 48px); } }
 .career-list { position: relative; padding-top: 270px; pointer-events: none; }
