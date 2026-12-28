@@ -6,6 +6,8 @@ import PageMeta from './components/layout/PageMeta';
 import Hero from './components/layout/Hero';
 import AmorFati from './components/layout/AmorFati';
 import TimelineStory from './components/layout/TimelineStory';
+import Projects from './components/layout/Projects';
+import ProjectStory from './components/layout/ProjectStory';
 import Contact from './components/layout/Contact';
 import Writing from './components/layout/Writing';
 import Photography from './components/layout/Photography';
@@ -31,6 +33,7 @@ function App() {
                             <Hero />
                             <AmorFati />
                             <TimelineStory />
+                            <Projects />
                             <Contact />
                         </>
                     } />
@@ -44,6 +47,7 @@ function App() {
                             <Photography />
                         </>
                     } />
+                    <Route path="/projects/:slug?" element={<ProjectStory />} />
                     <Route path="/writing" element={
                         <>
                             <PageMeta

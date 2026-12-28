@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AF_PATH, AF_VIEWBOX } from '../../lib/afMark';
 
-const CHIPS = ['home', 'resume', 'photos', 'writing'];
+const CHIPS = ['home', 'projects', 'resume', 'photos', 'writing'];
 
 const ROUTES = {
     whoami: '/',
     home: '/#about', // past the intro
+    projects: '/#projects',
+    burracount: '/projects/burracount',
     photos: '/photography',
     photography: '/photography',
     writing: '/writing',
@@ -113,7 +115,7 @@ const Navbar = ({ onOpenResume }) => {
                         {status.text}
                     </span>
                 ) : (
-                    <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1 ml-auto">
+                    <div className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-4 gap-y-1 ml-auto text-xs min-[390px]:text-[13px] sm:text-sm">
                         {CHIPS.map((chip) => (
                             <button
                                 key={chip}

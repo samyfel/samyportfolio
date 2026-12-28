@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "trailingSlash": false,
-  "rewrites": [{ "source": "/(photography|writing)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/(photography|writing|projects|projects/[^/]+)", "destination": "/index.html" }]
 }
