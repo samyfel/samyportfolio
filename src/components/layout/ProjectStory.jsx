@@ -16,7 +16,7 @@ const ProjectStory = () => {
     const pictures = useMemo(
         () =>
             (project?.story ?? []).flatMap((part) =>
-                (part.pictures ?? []).map((picture) => ({
+                part.pictures.map((picture) => ({
                     ...picture,
                     src: images[`../../assets/projects/${slug}/${picture.file}`]?.default,
                 })),
@@ -50,32 +50,45 @@ const ProjectStory = () => {
 
                 {project.story.map((part, i) => (
                     <section key={i} className="mt-14">
-                        {part.text.split('\n\n').map((paragraph) => (
-                            <p key={paragraph} className="mt-4 whitespace-pre-line font-serif text-lg leading-relaxed text-ink sm:text-xl sm:leading-relaxed">
+                        {part.text.map((paragraph) => (
+                            <p key={paragraph} className="mt-4 font-serif text-lg leading-relaxed text-ink sm:text-xl sm:leading-relaxed">
                                 {paragraph}
                             </p>
                         ))}
-                        {(part.pictures ?? []).map(({ file }) => {
-                            const at = pictures.findIndex((picture) => picture.file === file);
-                            return (
-                                <button
-                                    key={file}
-                                    type="button"
-                                    onClick={() => setExpanded(at)}
-                                    aria-label={`Expand picture: ${pictures[at].alt}`}
-                                    className="mt-7 block w-full cursor-zoom-in"
-                                >
-                                    <img
-                                        src={pictures[at].src}
-                                        alt={pictures[at].alt}
-                                        loading={at > 0 ? 'lazy' : undefined}
-                                        className="w-full rounded-sm border border-ink/10"
-                                    />
-                                </button>
-                            );
-                        })}
+                        <div className={`mt-7 grid gap-4 ${part.pictures.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+                            {part.pictures.map(({ file, size }) => {
+                                const at = pictures.findIndex((picture) => picture.file === file);
+                                return (
+                                    <button
+                                        key={file}
+                                        type="button"
+                                        onClick={() => setExpanded(at)}
+                                        aria-label={`Expand picture: ${pictures[at].alt}`}
+                                        className="block w-full cursor-zoom-in"
+                                    >
+                                        <img
+                                            src={pictures[at].src}
+                                            alt={pictures[at].alt}
+                                            width={size[0]}
+                                            height={size[1]}
+                                            loading={at > 0 ? 'lazy' : undefined}
+                                            className="h-auto w-full rounded-sm border border-ink/10"
+                                        />
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </section>
                 ))}
+
+                <a
+                    href={project.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-14 inline-flex min-h-12 items-center bg-ink px-7 font-mono text-[15px] text-paper transition-colors hover:bg-signal"
+                >
+                    try {project.link} ↗
+                </a>
             </div>
             <PhotoLightbox items={pictures} index={expanded} onChange={setExpanded} onClose={collapse} />
         </article>
